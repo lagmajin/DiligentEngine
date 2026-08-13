@@ -4,12 +4,12 @@ on: [push, pull_request]
 
 jobs:
   precheks:
-    runs-on: windows-latest
+    runs-on: windows-2025
     name: Win10 -> Pre-checks
 
     steps:
     - name: Clone repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
       with:
         submodules: true # only need direct submodules
 
@@ -36,7 +36,7 @@ jobs:
 
   build:
     needs:   precheks
-    runs-on: windows-2022
+    runs-on: windows-2025
 
     strategy:
       fail-fast: false
@@ -44,7 +44,7 @@ jobs:
         name:            ["Win10"]
         toolset:         ["Win32", "x64"]
         build_type:      ["Debug", "Release"]
-        cmake_generator: ["Visual Studio 17 2022"]
+        cmake_generator: ["Visual Studio 18 2026"]
         cmake_args:      ["-DDILIGENT_BUILD_TESTS=ON -DDILIGENT_NO_WEBGPU=OFF"]
         platform:        ["Win32"]
         build_args:      ["-- -restore"]
@@ -54,7 +54,7 @@ jobs:
             platform:        "Win32"
             toolset:         "x64"
             build_type:      "RelWithDebInfo"
-            cmake_generator: "Visual Studio 17 2022"
+            cmake_generator: "Visual Studio 18 2026"
             cmake_args:      "-DDILIGENT_BUILD_CORE_TESTS=ON -DDILIGENT_BUILD_TOOLS_TESTS=ON -DDILIGENT_DEVELOPMENT=ON"
             build_args:      "-- -restore"
 
@@ -76,34 +76,34 @@ jobs:
             platform:        "UWP"
             toolset:         "x64"
             build_type:      "Debug"
-            cmake_generator: "Visual Studio 17 2022"
+            cmake_generator: "Visual Studio 18 2026"
             cmake_args:      "-DCMAKE_SYSTEM_NAME=WindowsStore -DCMAKE_SYSTEM_VERSION=10.0"
 
           - name:            "UWP"
             platform:        "UWP"
             toolset:         "x64"
             build_type:      "Release"
-            cmake_generator: "Visual Studio 17 2022"
+            cmake_generator: "Visual Studio 18 2026"
             cmake_args:      "-DCMAKE_SYSTEM_NAME=WindowsStore -DCMAKE_SYSTEM_VERSION=10.0"
 
     name: Win10 -> ${{ matrix.name }}-${{ matrix.toolset }}, ${{ matrix.build_type }}
 
     steps:
     - name: Clone repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
       with:
         submodules: recursive
 
     - name: Clone Test Data
       if:   success()
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
       with:
         repository: DiligentGraphics/DiligentTestData
         path:       DiligentTestData
 
     - name: Set up build environment
       if:   success()
-      uses: DiligentGraphics/github-action/setup-build-env@v10
+      uses: DiligentGraphics/github-action/setup-build-env@v25
       with:
         platform:        ${{ matrix.platform }}
         cmake-generator: ${{ matrix.cmake_generator }}
@@ -111,7 +111,7 @@ jobs:
 
     - name: Configure CMake
       if:   success()
-      uses: DiligentGraphics/github-action/configure-cmake@v10
+      uses: DiligentGraphics/github-action/configure-cmake@v25
       with:
         generator:  ${{ matrix.cmake_generator }}
         vs-arch:    ${{ matrix.toolset }}
@@ -121,30 +121,30 @@ jobs:
     - name: Build
       id:   build
       if:   success()
-      uses: DiligentGraphics/github-action/build@v10
+      uses: DiligentGraphics/github-action/build@v25
       with:
         build-args: ${{ matrix.build_args }}
 
       # Core tests
     - name: DiligentCoreTest
       if:   ${{ success() && matrix.name != 'UWP'}}
-      uses: DiligentGraphics/github-action/run-core-tests@v10
+      uses: DiligentGraphics/github-action/run-core-tests@v25
 
     - name: DiligentCoreAPITest D3D11
       if:   ${{ (success() || failure() && steps.build.outcome == 'success') && (matrix.name == 'Win10' || matrix.name == 'Win10-Ninja') }}
-      uses: DiligentGraphics/github-action/run-core-gpu-tests@v10
+      uses: DiligentGraphics/github-action/run-core-gpu-tests@v25
       with:
         mode: d3d11_sw
 
     - name: DiligentCoreAPITest D3D12
       if:   ${{ (success() || failure() && steps.build.outcome == 'success') && (matrix.name == 'Win10' || matrix.name == 'Win10-Ninja') }}
-      uses: DiligentGraphics/github-action/run-core-gpu-tests@v10
+      uses: DiligentGraphics/github-action/run-core-gpu-tests@v25
       with:
         mode: d3d12_sw
 
     - name: DiligentCoreAPITest D3D12 DXC
       if:   ${{ (success() || failure() && steps.build.outcome == 'success') && (matrix.name == 'Win10' || matrix.name == 'Win10-Ninja') }}
-      uses: DiligentGraphics/github-action/run-core-gpu-tests@v10
+      uses: DiligentGraphics/github-action/run-core-gpu-tests@v25
       with:
         mode:    d3d12_sw
         use-dxc: true
@@ -153,7 +153,7 @@ jobs:
 
     - name: DiligentCoreAPITest WebGPU
       if:   ${{ (success() || failure() && steps.build.outcome == 'success') && matrix.name == 'Win10' }}
-      uses: DiligentGraphics/github-action/run-core-gpu-tests@v10
+      uses: DiligentGraphics/github-action/run-core-gpu-tests@v25
       with:
         mode: wgpu
 
@@ -161,46 +161,69 @@ jobs:
       # Tools tests
     - name: DiligentToolsTest
       if:   ${{ (success() || failure() && steps.build.outcome == 'success') && matrix.name != 'UWP'}}
-      uses: DiligentGraphics/github-action/run-tools-tests@v10
+      uses: DiligentGraphics/github-action/run-tools-tests@v25
 
     - name: DiligentToolsGPUTest D3D11
       if:   ${{ (success() || failure() && steps.build.outcome == 'success') && (matrix.name == 'Win10' || matrix.name == 'Win10-Ninja') }}
-      uses: DiligentGraphics/github-action/run-tools-gpu-tests@v10
+      uses: DiligentGraphics/github-action/run-tools-gpu-tests@v25
       with:
         mode: d3d11_sw
 
     - name: DiligentToolsGPUTest D3D12
       if:   ${{ (success() || failure() && steps.build.outcome == 'success') && (matrix.name == 'Win10' || matrix.name == 'Win10-Ninja') }}
-      uses: DiligentGraphics/github-action/run-tools-gpu-tests@v10
+      uses: DiligentGraphics/github-action/run-tools-gpu-tests@v25
       with:
         mode: d3d12_sw
 
     - name: DiligentToolsGPUTest WebGPU
       if:   ${{ (success() || failure() && steps.build.outcome == 'success') && matrix.name == 'Win10' }}
-      uses: DiligentGraphics/github-action/run-tools-gpu-tests@v10
+      uses: DiligentGraphics/github-action/run-tools-gpu-tests@v25
       with:
         mode: wgpu
 
     - name: HLSL2GLSLConverterTest
       if:   ${{ (success() || failure() && steps.build.outcome == 'success') && matrix.name != 'UWP'}}
-      uses: DiligentGraphics/github-action/run-hlsl2glsl-converter-test@v10
+      uses: DiligentGraphics/github-action/run-hlsl2glsl-converter-test@v25
+
+      # FX tests
+    - name: RadientTest
+      if:   ${{ (success() || failure() && steps.build.outcome == 'success') && matrix.name == 'Win10' }}
+      uses: DiligentGraphics/github-action/run-radient-tests@v25
+
+    - name: RadientGPUTest D3D11
+      if:   ${{ (success() || failure() && steps.build.outcome == 'success') && matrix.name == 'Win10' }}
+      uses: DiligentGraphics/github-action/run-radient-gpu-tests@v25
+      with:
+        mode: d3d11_sw
+
+    - name: RadientGPUTest D3D12
+      if:   ${{ (success() || failure() && steps.build.outcome == 'success') && matrix.name == 'Win10' }}
+      uses: DiligentGraphics/github-action/run-radient-gpu-tests@v25
+      with:
+        mode: d3d12_sw
+
+    - name: RadientGPUTest WebGPU
+      if:   ${{ (success() || failure() && steps.build.outcome == 'success') && matrix.name == 'Win10' }}
+      uses: DiligentGraphics/github-action/run-radient-gpu-tests@v25
+      with:
+        mode: wgpu
 
 
       # Samples tests
     - name: Sample Tests D3D11
       if:   ${{ (success() || failure() && steps.build.outcome == 'success') && (matrix.name == 'Win10' || matrix.name == 'Win10-Ninja') }}
-      uses: DiligentGraphics/github-action/run-sample-tests@v10
+      uses: DiligentGraphics/github-action/run-sample-tests@v25
       with:
         mode: "d3d11_sw"
 
     - name: Sample Tests D3D12
       if:   ${{ (success() || failure() && steps.build.outcome == 'success') && (matrix.name == 'Win10' || matrix.name == 'Win10-Ninja') }}
-      uses: DiligentGraphics/github-action/run-sample-tests@v10
+      uses: DiligentGraphics/github-action/run-sample-tests@v25
       with:
         mode: "d3d12_sw"
 
     - name: Sample Tests WebGPU
       if:   ${{ (success() || failure() && steps.build.outcome == 'success') && (matrix.name == 'Win10') }}
-      uses: DiligentGraphics/github-action/run-sample-tests@v10
+      uses: DiligentGraphics/github-action/run-sample-tests@v25
       with:
         mode: "wgpu"
